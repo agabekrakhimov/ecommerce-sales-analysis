@@ -1,125 +1,78 @@
-# 🛒 E-Commerce Sales Analytics Pipeline
+# E-commerce Sales Analysis
 
-An end-to-end data project that takes a **messy raw CSV**, runs it through a
-**Python ETL pipeline** into a **SQLite warehouse**, answers real business
-questions with **SQL**, and visualizes the results with **matplotlib**.
+A project I built to practice the full data workflow from start to finish: take a messy CSV, clean it up with Python, load it into a SQL database, then answer some business questions and chart the results.
 
-Built to demonstrate the core workflow of a data analyst / data engineer:
-**extract → clean → load → query → visualize → communicate.**
+I generated the raw data myself with a script so I could make it realistically messy (numbers stored as text, a couple of different date formats, duplicate rows, missing values), and then actually deal with all of that in the cleaning step. That part taught me the most.
 
----
+## What the data showed
 
-## 📊 Key Results
-
-Analyzed **5,000 orders** from **1,435 customers** across 6 product categories and 3 sales channels.
+I looked at 5,000 orders from 1,435 customers across 6 product categories and 3 sales channels.
 
 | Metric | Value |
 |---|---|
-| Total revenue | **$1.73M** |
+| Total revenue | $1.73M |
 | Total orders | 5,000 |
 | Average order value | $346.33 |
 | Unique customers | 1,435 |
 
-**Headline insight:** Electronics drives **64% of total revenue** ($1.11M) from just 29% of orders — a clear case for protecting that category and rethinking how the long tail (Books, Beauty) is merchandised.
+The thing that stood out: Electronics brought in about 64% of all revenue ($1.11M) from only 29% of the orders. So a big chunk of the business leans on one category, while the long tail (Books, Beauty) barely moves the needle.
 
----
+## Charts
 
-## 📈 Visualizations
-
-### Revenue by product category
-Electronics dominates the mix — the single most important driver of the business.
+**Revenue by product category** — Electronics is far and away the biggest driver.
 
 ![Revenue by category](charts/01_revenue_by_category.png)
 
-### Monthly revenue trend (2024)
-Revenue is seasonal, peaking in February and December with a dip in late summer.
+**Monthly revenue trend (2024)** — there's a clear seasonal pattern, with peaks in February and December and a dip in late summer.
 
 ![Monthly trend](charts/02_monthly_trend.png)
 
-### Revenue by region & sales channel
-Web and Mobile App split most revenue; Marketplace is a smaller third channel across all regions.
+**Revenue by region and sales channel** — Web and the mobile app split most of the revenue, with Marketplace a smaller third channel everywhere.
 
 ![Channel by region](charts/03_channel_by_region.png)
 
-### Top 10 customers by lifetime value
-A small group of repeat buyers contributes an outsized share of revenue.
+**Top 10 customers by lifetime value** — a small group of repeat buyers is worth a lot more than the rest.
 
 ![Top customers](charts/04_top_customers.png)
 
----
+## How it's built
 
-## 🧱 Tech Stack
+- **Python** (pandas, numpy, matplotlib) for the cleaning and the charts
+- **SQL** (SQLite) for the analysis, including a window function for month-over-month growth
+- Scripts split into `src/` so each step can be run on its own
 
-- **Python** — pandas, numpy, matplotlib
-- **SQL** — SQLite (window functions, aggregations, group-bys)
-- **Tooling** — modular `src/` scripts, reproducible pipeline
+## The cleaning step
 
----
+The raw file is intentionally messy, like a real export. Here's what the pipeline handles:
 
-## 📁 Project Structure
-
-```
-ecommerce-sales-analysis/
-├── data/
-│   └── raw_orders.csv        # messy raw export (input)
-├── src/
-│   ├── generate_data.py      # creates the synthetic raw dataset
-│   ├── etl.py                # extract → clean → load to SQLite
-│   └── visualize.py          # builds the charts
-├── sql/
-│   └── analysis.sql          # the business questions, in SQL
-├── charts/                   # generated PNG charts
-├── requirements.txt
-└── README.md
-```
-
----
-
-## 🧹 What the ETL actually cleans
-
-The raw file mimics a real-world export, and the pipeline handles each problem:
-
-| Problem in raw data | Fix in `etl.py` |
+| Problem in the raw data | How I fixed it |
 |---|---|
-| Prices stored as text (`"219.4"`) | `pd.to_numeric(..., errors="coerce")` |
-| Mixed date formats (`01/15/2024` vs ISO) | `pd.to_datetime(..., format="mixed")` |
-| Inconsistent casing / whitespace (`"  web  "`) | `.str.strip().str.title()` |
-| Missing region values | filled with `"Unknown"` |
-| 80 duplicate rows | `drop_duplicates()` |
-| Unusable rows (no price/date) | dropped after coercion |
+| Prices stored as text | converted with `pd.to_numeric(..., errors="coerce")` |
+| Two different date formats | parsed with `pd.to_datetime(..., format="mixed")` |
+| Messy text like `"  web  "` | stripped the whitespace and fixed the casing |
+| Missing region values | filled with "Unknown" |
+| 80 duplicate rows | dropped them |
+| Rows with no price or date | dropped after the conversions |
 
-Result: **5,080 raw rows → 5,000 clean, analysis-ready rows.**
+It goes from 5,080 messy rows down to 5,000 clean ones.
 
----
-
-## ▶️ How to Run
+## Running it yourself
 
 ```bash
-# 1. install dependencies
 pip install -r requirements.txt
-
-# 2. generate the raw dataset
-python src/generate_data.py
-
-# 3. run the ETL pipeline (cleans + loads to SQLite)
-python src/etl.py
-
-# 4. build the charts
-python src/visualize.py
-
-# 5. (optional) run the SQL analysis
-sqlite3 data/ecommerce.db < sql/analysis.sql
+python src/generate_data.py    # creates the raw dataset
+python src/etl.py              # cleans it and loads it into SQLite
+python src/visualize.py        # builds the charts
+sqlite3 data/ecommerce.db < sql/analysis.sql   # optional: run the SQL
 ```
 
----
+## What I'd add next
 
-## 💡 What I'd do next
+I'm still learning, so a few things I want to try from here:
 
-- Schedule the ETL to run on a cadence (cron / Airflow) for a true pipeline.
-- Add data-quality tests (row counts, null checks) before load.
-- Build the same dashboard in Power BI / Tableau for a business audience.
-- Swap SQLite for Postgres to mirror a production warehouse.
+- Schedule the pipeline to run on its own (cron or Airflow) instead of by hand
+- Add a few checks (row counts, null checks) before loading
+- Rebuild the same charts as a Power BI or Tableau dashboard
+- Move it off SQLite onto Postgres to get closer to a real warehouse
 
----
-
-*Dataset is synthetically generated (`generate_data.py`) — no real customer data is used.*
+The data is generated by `generate_data.py`, so there's no real customer data in here.
